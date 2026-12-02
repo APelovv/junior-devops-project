@@ -24,3 +24,14 @@ crash.log
 
 # Temporary files
 *.log
+
+# Python
+.venv/
+__pycache__/
+*.pyc
+
+# Testing
+.pytest_cache/
+
+# Environment variables
+.env
