@@ -1,3 +1,5 @@
+import socket
+
 from fastapi.testclient import TestClient
 from app.main import app
 
@@ -20,3 +22,31 @@ def test_health():
     assert response.json() == {
         "status": "healthy"
     }
+
+
+def test_instance():
+    response = client.get("/instance")
+
+    assert response.status_code == 200
+    assert response.json() == {
+        "hostname": socket.gethostname()
+    }
+
+
+def test_not_found():
+    response = client.get("/nonexistent")
+
+    assert response.status_code == 404
+
+
+def test_removed_headers_endpoint():
+    response = client.get("/headers")
+
+    assert response.status_code == 404
+
+
+def test_removed_slow_endpoint():
+    response = client.get("/slow")
+
+    assert response.status_code == 404
+
