@@ -4,10 +4,12 @@ services:
       context: .
       dockerfile: Dockerfile
 
-    image: junior-devops-app:1.1
-
-    ports:
-      - "127.0.0.1:8000:8000"
+    image: junior-devops-app:1.2
+    
+    scale: 3
+    
+    expose:
+      - "8000"
 
     restart: unless-stopped
 
@@ -25,6 +27,46 @@ services:
 
     cap_drop:
       - ALL
+
+    networks:
+      - app-network
+
+  nginx:
+    image: nginxinc/nginx-unprivileged:alpine
+
+    ports:
+      - "127.0.0.1:80:8080"
+
+    volumes:
+      - ./nginx/default.conf:/etc/nginx/conf.d/default.conf:ro
+
+    depends_on:
+      app:
+        condition: service_healthy
+
+    restart: unless-stopped
+
+    cpus: 0.50
+    mem_limit: 128m
+    pids_limit: 100
+
+    read_only: true
+
+    tmpfs:
+      - /tmp:size=64m
+
+    security_opt:
+      - no-new-privileges:true
+
+    cap_drop:
+      - ALL
+
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8080/health"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
 
     networks:
       - app-network

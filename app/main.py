@@ -1,3 +1,5 @@
+import socket
+
 from fastapi import FastAPI
 
 app = FastAPI()
@@ -11,3 +13,8 @@ def home():
 @app.get("/health")
 def health():
     return {"status": "healthy"}
+
+
+@app.get("/instance")
+def instance():
+    return {"hostname": socket.gethostname()}

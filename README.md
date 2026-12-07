@@ -74,7 +74,7 @@ docker compose start
 ### Health check
 
 ```bash
-curl http://127.0.0.1:8000/health
+curl http://127.0.0.1:80/health
 ```
 
 ### API documentation
@@ -86,3 +86,74 @@ http://127.0.0.1:8000/docs
 ```bash
 docker compose logs -f app
 ```
+
+## Nginx Reverse Proxy & Load Balancing
+
+The application uses a hardened Nginx reverse proxy to distribute incoming HTTP requests across three FastAPI containers.
+
+### Architecture
+
+```text
+Client (localhost:80)
+         |
+Nginx Reverse Proxy (8080)
+         |
+Docker Bridge Network
+    |       |       |
+  App 1   App 2   App 3
+  :8000   :8000   :8000
+```
+
+### Implemented features
+
+- Reverse proxy and backend port isolation
+- Round-robin load balancing
+- Dynamic Docker DNS service discovery
+- Backend failover and passive health checking
+- Rate limiting (5 requests/second, burst of 10)
+- Proxy timeouts and retry policies
+- Unique request identifiers
+- HTTP security headers
+- Non-root Nginx and FastAPI containers
+- Read-only container filesystems
+- CPU, memory and PID resource limits
+- Linux capability removal
+- Container health checks
+
+### Start the infrastructure
+
+```bash
+docker compose up -d --build --scale app=3
+```
+
+### Available endpoints
+
+| Endpoint | Description |
+|---|---|
+| `/` | Application homepage |
+| `/health` | Application health status |
+| `/instance` | Backend instance identifier |
+| `/docs` | Interactive API documentation |
+
+### Verify load balancing
+
+```bash
+for i in $(seq 1 9); do
+    curl -fsS http://127.0.0.1/instance
+    echo
+    sleep 0.3
+done
+```
+
+### Monitor containers
+
+```bash
+docker compose ps
+docker compose logs -f nginx
+docker stats --no-stream
+```
+
+### Current limitations
+
+The infrastructure runs locally on a single host. HTTPS, infrastructure redundancy, automated CI/CD, cloud deployment
+and centralized monitoring are planned for future stages.
