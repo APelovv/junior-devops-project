@@ -12,7 +12,7 @@ def home():
 
 @app.get("/health")
 def health():
-    return {"status": "unhealthy"}
+    return {"status": "healthy"}
 
 
 @app.get("/instance")
