@@ -26,10 +26,6 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
 
 WORKDIR /app
 
-# Remove unnecessary package installation tools
-RUN python -m pip uninstall -y pip && \
-    rm -rf /usr/local/lib/python3.14/ensurepip
-
 # Create non-root user
 RUN groupadd --gid 10001 appuser && \
     useradd --uid 10001 --gid 10001 \
