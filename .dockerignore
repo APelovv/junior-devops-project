@@ -10,3 +10,10 @@ linux-practice/
 docker-practice/
 tests/
 requirements-dev.txt
+*.save
+*.swp
+*~
+trivy-report*.txt
+trivy-details.json
+junior-devops-app.tar
+junior-devops-app.tar.gz
