@@ -94,6 +94,17 @@ jobs:
           path: trivy-report.txt
           retention-days: 7
 
+      - name: Security Quality Gate
+        uses: aquasecurity/trivy-action@v0.36.0
+        with:
+          scan-type: image
+          image-ref: junior-devops-app:ci
+          format: table
+          exit-code: '1'
+          ignore-unfixed: true
+          vuln-type: 'os,library'
+          severity: 'HIGH,CRITICAL'
+
   integration:
     name: Infrastructure Integration Tests
 

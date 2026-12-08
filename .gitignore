@@ -40,3 +40,7 @@ __pycache__/
 *.save
 *.swp
 *~
+
+# Generated security reports
+trivy-report*.txt
+trivy-details.json
