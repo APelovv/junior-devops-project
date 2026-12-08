@@ -43,3 +43,30 @@ jobs:
 
       - name: Run automated tests
         run: python -m pytest -v
+  build:
+    name: Docker Build
+
+    needs: test
+
+    runs-on: ubuntu-latest
+
+    timeout-minutes: 15
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Verify Docker installation
+        run: docker version
+
+      - name: Build Docker image
+        run: docker build -t junior-devops-app:ci .
+
+      - name: Verify Docker image
+        run: |
+          docker image ls
+          docker image inspect junior-devops-app:ci
+
+      - name: Verify non-root user
+        run: |
+          docker run --rm --entrypoint sh junior-devops-app:ci -c 'test "$(id -u)" -ne 0 && id'
