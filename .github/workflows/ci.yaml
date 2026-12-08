@@ -177,3 +177,52 @@ jobs:
       - name: Cleanup infrastructure
         if: always()
         run: docker compose down --remove-orphans
+
+  publish:
+    name: Publish Docker Image to GHCR
+
+    needs: integration
+
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+
+    runs-on: ubuntu-latest
+
+    timeout-minutes: 10
+
+    permissions:
+      contents: read
+      packages: write
+
+    env:
+      IMAGE_NAME: ghcr.io/apelovv/junior-devops-project
+
+    steps:
+      - name: Download Docker image artifact
+        uses: actions/download-artifact@v5
+        with:
+          name: docker-image
+
+      - name: Load Docker image
+        run: docker load -i junior-devops-app.tar.gz
+
+      - name: Authenticate to GHCR
+        env:
+          GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          echo "$GHCR_TOKEN" | docker login ghcr.io \
+            -u "${{ github.actor }}" \
+            --password-stdin
+
+      - name: Tag Docker image
+        run: |
+          docker tag junior-devops-app:ci "$IMAGE_NAME:latest"
+          docker tag junior-devops-app:ci "$IMAGE_NAME:sha-$GITHUB_SHA"
+
+      - name: Publish Docker image
+        run: |
+          docker push "$IMAGE_NAME:sha-$GITHUB_SHA"
+          docker push "$IMAGE_NAME:latest"
+
+      - name: Logout from GHCR
+        if: always()
+        run: docker logout ghcr.io
