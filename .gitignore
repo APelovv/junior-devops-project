@@ -40,3 +40,11 @@ __pycache__/
 *.save
 *.swp
 *~
+
+# Generated security reports
+trivy-report*.txt
+trivy-details.json
+
+# Generated Docker image archives
+junior-devops-app.tar
+junior-devops-app.tar.gz
