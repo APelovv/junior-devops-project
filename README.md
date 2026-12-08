@@ -25,7 +25,7 @@ Bash scripting, Git, Docker, CI/CD, Terraform and Azure.
 - [x] Git and GitHub
 - [x] FastAPI application
 - [x] Docker
-- [ ] CI/CD pipeline
+- [x] CI/CD pipeline
 - [ ] Azure deployment
 
 ## Linux Administration
@@ -157,3 +157,67 @@ docker stats --no-stream
 
 The infrastructure runs locally on a single host. HTTPS, infrastructure redundancy, automated CI/CD, cloud deployment
 and centralized monitoring are planned for future stages.
+
+## CI/CD Pipeline
+
+[![CI Pipeline](https://github.com/APelovv/junior-devops-project/actions/workflows/ci.yaml/badge.svg?branch=main)](https://github.com/APelovv/junior-devops-project/actions/workflows/ci.yaml)
+
+The project implements an automated CI/CD pipeline using GitHub Actions, incorporating automated testing, containerization, security scanning, infrastructure validation, and container image publishing.
+
+### Pipeline Stages
+
+| Stage | Technology | Purpose |
+|---|---|---|
+| Secret Scanning | Gitleaks | Detect sensitive information in Git history |
+| Automated Testing | Pytest | Validate application functionality and configuration |
+| Container Build | Docker | Build a hardened multi-stage image |
+| Vulnerability Scanning | Trivy | Detect OS and Python package vulnerabilities |
+| Integration Testing | Docker Compose | Validate the complete application infrastructure |
+| Image Publishing | GHCR | Publish validated container images |
+
+### Security Features
+
+- Non-root container execution
+- Read-only container filesystems
+- Linux capability restrictions
+- CPU, memory and process limits
+- Automated secret detection
+- Vulnerability scanning and security quality gates
+- GitHub Secrets and Variables
+- Protected main branch with required status checks
+- Nginx security headers and rate limiting
+
+### Build Once Strategy
+
+The application image is built once, scanned, transferred between pipeline jobs as an artifact, tested and published without rebuilding.
+
+### Container Registry
+
+Validated images are published to GitHub Container Registry after successful pipeline execution on the main branch.
+
+```bash
+docker pull ghcr.io/apelovv/junior-devops-project:latest
+```
+
+Images are tagged using both `latest` and the corresponding Git commit SHA.
+
+### Environment Configuration
+
+```bash
+cp .env.example .env
+docker compose up -d --build --wait --scale app=3
+```
+
+Configuration can be updated without rebuilding the application image:
+
+```bash
+docker compose up -d --no-build --wait --scale app=3
+```
+
+### Current Limitations
+
+- Infrastructure runs on a single host.
+- TLS termination is not yet configured.
+- The vulnerability gate blocks fixable HIGH and CRITICAL application image vulnerabilities.
+- Cloud deployment and centralized monitoring are planned for subsequent project stages.
+- Container tags and GitHub Actions version tags are not yet pinned to immutable digests or commit SHAs.
