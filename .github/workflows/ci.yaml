@@ -17,6 +17,24 @@ permissions:
 
 
 jobs:
+  secret-scan:
+    name: Secret Leakage Scan
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+
+      - name: Run Gitleaks
+        run: |
+          docker run --rm \
+            -v "$GITHUB_WORKSPACE:/repo:ro" \
+            zricethezav/gitleaks:v8.24.2 \
+            git /repo --redact --exit-code 1
+
   test:
     name: Python Automated Tests
 
@@ -47,7 +65,7 @@ jobs:
   build:
     name: Docker Build
 
-    needs: test
+    needs: [test, secret-scan]
 
     runs-on: ubuntu-latest
 
@@ -128,9 +146,26 @@ jobs:
 
     timeout-minutes: 15
 
+    env:
+      APP_NAME: ${{ vars.APP_NAME }}
+      APP_ENV: ${{ vars.APP_ENV }}
+      APP_VERSION: ${{ vars.APP_VERSION }}
+
     steps:
       - name: Checkout repository
         uses: actions/checkout@v5
+
+      - name: Verify secret configuration
+        if: github.event_name == 'push'
+        env:
+          DEMO_API_KEY: ${{ secrets.DEMO_API_KEY }}
+        run: |
+          if [ -z "$DEMO_API_KEY" ]; then
+            echo "ERROR: Required secret is missing"
+            exit 1
+          fi
+
+          echo "Secret configuration verified successfully"
 
       - name: Download Docker image artifact
         uses: actions/download-artifact@v5
@@ -166,6 +201,25 @@ jobs:
             test "$EXPECTED_ID" = "$ACTUAL_ID"
             echo "Verified image: $ACTUAL_ID"
           done
+
+      - name: Verify application configuration
+        run: |
+          python3 - <<'PY'
+          import json
+          import os
+          import urllib.request
+
+          with urllib.request.urlopen(
+              "http://127.0.0.1/info", timeout=5
+          ) as response:
+              data = json.load(response)
+
+          assert data["name"] == os.environ["APP_NAME"]
+          assert data["environment"] == os.environ["APP_ENV"]
+          assert data["version"] == os.environ["APP_VERSION"]
+
+          print("Application configuration verified successfully")
+          PY
 
       - name: Run integration tests
         run: bash scripts/integration-test.sh
