@@ -71,6 +71,29 @@ jobs:
         run: |
           docker run --rm --entrypoint sh junior-devops-app:ci -c 'test "$(id -u)" -ne 0 && id'
 
+      - name: Run Trivy vulnerability scanner
+        uses: aquasecurity/trivy-action@v0.36.0
+        with:
+          scan-type: image
+          image-ref: junior-devops-app:ci
+          format: table
+          output: trivy-report.txt
+          exit-code: '0'
+          ignore-unfixed: false
+          vuln-type: 'os,library'
+          severity: 'LOW,MEDIUM,HIGH,CRITICAL'
+
+      - name: Display vulnerability report
+        run: cat trivy-report.txt
+
+      - name: Upload security report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: trivy-security-report
+          path: trivy-report.txt
+          retention-days: 7
+
   integration:
     name: Infrastructure Integration Tests
 
