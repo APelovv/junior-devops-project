@@ -15,6 +15,7 @@ on:
 permissions:
   contents: read
 
+
 jobs:
   test:
     name: Python Automated Tests
@@ -105,6 +106,19 @@ jobs:
           vuln-type: 'os,library'
           severity: 'HIGH,CRITICAL'
 
+      - name: Save Docker image
+        run: |
+          docker save junior-devops-app:ci | gzip > junior-devops-app.tar.gz
+
+      - name: Upload Docker image artifact
+        uses: actions/upload-artifact@v5
+        with:
+          name: docker-image
+          path: junior-devops-app.tar.gz
+          retention-days: 1
+          compression-level: 0
+          if-no-files-found: error
+
   integration:
     name: Infrastructure Integration Tests
 
@@ -118,6 +132,18 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v5
 
+      - name: Download Docker image artifact
+        uses: actions/download-artifact@v5
+        with:
+          name: docker-image
+
+      - name: Load Docker image
+        run: docker load -i junior-devops-app.tar.gz
+
+      - name: Tag image for Docker Compose
+        run: |
+          docker tag junior-devops-app:ci junior-devops-app:1.2
+
       - name: Verify Docker Compose
         run: docker compose version
 
@@ -126,10 +152,20 @@ jobs:
 
       - name: Start infrastructure
         run: |
-          docker compose up -d --build --wait --wait-timeout 120 --scale app=3
+          docker compose up -d --no-build --wait --wait-timeout 120 --scale app=3
 
       - name: Verify container status
         run: docker compose ps
+
+      - name: Verify running application image
+        run: |
+          EXPECTED_ID=$(docker image inspect junior-devops-app:ci --format '{{.Id}}')
+
+          for container in $(docker compose ps -q app); do
+            ACTUAL_ID=$(docker inspect "$container" --format '{{.Image}}')
+            test "$EXPECTED_ID" = "$ACTUAL_ID"
+            echo "Verified image: $ACTUAL_ID"
+          done
 
       - name: Run integration tests
         run: bash scripts/integration-test.sh
